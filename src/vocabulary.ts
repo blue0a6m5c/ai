@@ -1,6 +1,7 @@
+import { loadWords } from './private-words.js';
 import seedrandom from 'seedrandom';
 
-export const itemPrefixes = [
+export const itemPrefixes = loadWords('itemPrefixes', [
 	'プラチナ製',
 	'新鮮な',
 	'最新式の',
@@ -201,9 +202,9 @@ export const itemPrefixes = [
 	'高圧',
 	'異常',
 	'粗挽き',
-];
+]);
 
-export const items = [
+export const items = loadWords('items', [
 	'ナス',
 	'トマト',
 	'きゅうり',
@@ -447,7 +448,7 @@ export const items = [
 	'繝九Λ縺ｮ縺ｿ縺晄ｱ',
 	'スーパーカミオカンデ',
 	'デースケドガー',
-];
+]);
 
 export const and = [
 	'に擬態した',

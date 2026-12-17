@@ -1,3 +1,4 @@
+import { loadWords } from './private-words.js';
 // せりふ
 
 export default {
@@ -401,7 +402,7 @@ export default {
 	},
 
 	noting: {
-		notes: [
+		notes: loadWords('notes', [
 			'ゴロゴロ…',
 			'ちょっと眠いです',
 			'いいですよ？',
@@ -477,7 +478,7 @@ export default {
 			'藍が来ましたよ～',
 			'じー',
 			'はにゃ？',
-		],
+		]),
 		want: item => `${item}、欲しいなぁ...`,
 		see: item => `お散歩していたら、道に${item}が落ちているのを見たんです！`,
 		expire: item => `気づいたら、${item}の賞味期限が切れてました…`,
