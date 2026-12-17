@@ -4,5 +4,7 @@ node_modules
 memory.json
 font.ttf
 
+.dinner/
+
 /private/
 *.old

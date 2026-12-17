@@ -13,6 +13,12 @@ type Config = {
 	checkEmojisEnabled?: boolean;
 	checkEmojisAtOnce?: boolean;
 	geminiProApiKey?: string;
+	dinnerEnabled?: boolean;
+	dinnerHour?: number;
+	dinnerMinute?: number;
+	dinnerWithImage?: boolean;
+	dinnerVisibility?: "public" | "home" | "followers";
+	dinnerAvoidDuplicateDays?: number;
 	pLaMoApiKey?: string;
 	prompt?: string;
 	aichatRandomTalkEnabled?: boolean;
