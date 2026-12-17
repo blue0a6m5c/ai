@@ -1,15 +1,94 @@
-<h1><p align="center"><img src="./ai.svg" alt="藍" height="200"></p></h1>
-<p align="center">An Ai for Misskey. <a href="./torisetu.md">About Ai</a></p>
+<p align="center"><img src="./ai.svg" alt="藍" height="180"></p>
 
-## これなに
-Misskey用の日本語Botです。
+# 藍（Ai）for Misskey · custom
 
-## custom ブランチの追加機能
+藍は、Misskey で会話や遊びを楽しめる日本語 Bot です。[syuilo/ai](https://github.com/syuilo/ai) から派生したこのブランチでは、管理者がセリフや学習対象を選べます。覚えた言葉を時々思い出したり、夕方に世界の料理を紹介したりします。
 
-- AI会話は Gemini 3.1 Flash-Lite を使用します。従来の Flash・Pro 指定も同じモデルに接続します。
-- ランダム投稿の文面と語彙は、任意の `private/notes.json`、`private/itemPrefixes.json`、`private/items.json` で置き換えられます。各ファイルは空でない文字列の JSON 配列です。未設定時や読み込みエラー時は標準のリストを使用します。変更後は再起動してください。
-- TL の語彙学習と思い出し投稿は [設定ガイド](KEYWORD.md) を参照してください。
-- 「今日の夕飯」は TheMealDB のレシピを Gemini で日本語に翻訳して投稿します。利用には `geminiProApiKey` が必要です。初期状態では無効です。以下の項目を `config.json` に追加すると、毎日日本時間の16時30分に公開投稿します。
+**独自機能を使うには [custom ブランチ](https://github.com/blue0a6m5c/ai/tree/custom) を選んでください。** このフォークの master は本家の更新を追うためのブランチです。
+
+[基本の使い方](torisetu.md) · [語彙学習の詳細](KEYWORD.md) · [設定例](example.json) · [ライセンス](LICENSE)
+
+## できること
+
+| 機能 | 動作 | 必要なもの |
+|---|---|---|
+| AI 会話 | `@ai aichat 明日の持ち物を一緒に考えて` のようなメンションに返信 | Gemini API キー |
+| 今日の夕飯 | TheMealDB の料理を日本語で紹介。画像、材料、手順、出典を添えて投稿 | Gemini API キー |
+| 語彙学習 | 指定したタイムラインから固有名詞を抽出し、覚えた言葉を記録 | MeCab と対応辞書 |
+| 思い出し投稿 | 覚えた言葉をテンプレートに入れて投稿 | 語彙学習の履歴 |
+| セリフのカスタマイズ | 自発投稿の文面やアイテム名を運用者ごとに変更 | 任意のローカル JSON |
+
+## 導入手順
+
+Node.js と npm を用意します。動作確認環境は Node.js 20.20.2、npm 10.8.2 です。以下は新規インストールの手順です。既存の環境では `config.json` を上書きしないでください。
+
+```sh
+git clone --branch custom https://github.com/blue0a6m5c/ai.git
+cd ai
+mkdir -p data private
+cp example.json config.json
+chmod 600 config.json
+npm install
+```
+
+### 初回起動前の設定
+
+`config.json` を開き、次の項目を確認します。真偽値は引用符を付けずに `true` または `false` と書きます。
+
+| 項目 | 設定方法 |
+|---|---|
+| `host` | 接続する Misskey の URL。末尾のスラッシュは省きます。 |
+| `i` | Bot アカウントのアクセストークン。画像投稿にはドライブへの書き込み権限も必要です。 |
+| `master` | 管理者のユーザー名。使わない場合は項目を削除します。 |
+| `memoryDir` | 書き込み可能な記憶データの保存先。設定例では `data`、省略時は作業ディレクトリです。 |
+| `mecab` / `mecabDic` | 実行ファイルと辞書の実際のパス。語彙学習を使わない場合は `keywordEnabled` を `false` にします。 |
+| `geminiProApiKey` | AI 会話と夕飯機能で共用するキー。使わない場合はダミー値を削除します。 |
+
+> [!IMPORTANT]
+> 設定例では `aichatRandomTalkEnabled`、`notingEnabled`、`keywordEnabled` が有効です。自発的な AI 返信、ランダム投稿、語彙学習を始める前にそれぞれの設定を確認してください。ランダム AI 返信を有効にすると、メンションされていない投稿も Gemini に送信される場合があります。
+
+チャートなどの描画機能には日本語フォントを `font.ttf` としてリポジトリ直下に置きます。フォントは同梱していません。`chartEnabled`、`reversiEnabled`、`serverMonitoring` で各機能を切り替えられます。カスタム絵文字の確認には `checkEmojisEnabled`、通知をまとめる場合は `checkEmojisAtOnce` を指定し、サーバー側の権限も確認してください。
+
+### ビルドと確認
+
+```sh
+npm run build
+node --check built/index.js
+node dinner.test.mjs
+node keyword.test.mjs
+```
+
+**既知の問題**　このブランチでは既存の TypeScript 型エラーにより `npm run build` が異常終了することがあります。検証環境では JavaScript が出力され、上記の構文確認と両テストが通りました。更新時は古い出力との混在を避けるため、別ディレクトリでビルド結果とエラー内容を確認してください。
+
+通常のテストは Misskey に投稿しません。語彙テストは MeCab と NEologd 辞書を使用します。`node dinner.test.mjs --preview` は TheMealDB と Gemini に実際に接続し、投稿処理を模擬します。API の利用量に計上される場合があります。
+
+設定とテスト結果を確認したら、リポジトリ直下で `npm start` を実行します。起動すると実際のアカウントで返信や自動投稿が始まります。
+
+## 機能別の設定
+
+以下の JSON は設定の一部です。必要な項目を既存の `config.json` に追加・変更して Bot を再起動してください。
+
+### Gemini で会話する
+
+`@ai` は実際のアカウント名に置き換えてください。返信に対して約30分以内に返信すると会話を続けられます。モデルは `gemini-3.1-flash-lite` です。従来の `&gemini-flash` と `&gemini-pro` も同じモデルを使います。
+
+```json
+{
+  "prompt": "藍として、親しみやすい日本語で簡潔に答えてください。",
+  "aichatRandomTalkEnabled": false,
+  "aichatRandomTalkProbability": 0.01,
+  "aichatRandomTalkIntervalMinutes": 720,
+  "aichatGroundingWithGoogleSearchAlwaysEnabled": false
+}
+```
+
+ランダム AI 返信はローカル TL の最新30件から候補を選び、確率と好感度（7以上）などの条件を満たすと返信します。語彙学習の TL 設定は適用されません。`ggg` を含む質問では Google 検索の利用を試みます。利用条件や料金は [Gemini API の料金表](https://ai.google.dev/gemini-api/docs/pricing) を確認してください。
+
+AI 会話では、入力のほか会話履歴、添付ファイル、引用内容などが外部 API に送られる場合があります。運用前に利用者に取り扱いを案内してください。
+
+### 今日の夕飯
+
+初期状態では無効です。次の例では日本時間の毎日16時30分から、1日1回の公開投稿を試みます。
 
 ```json
 {
@@ -22,78 +101,94 @@ Misskey用の日本語Botです。
 }
 ```
 
-夕飯の履歴は `memoryDir` 配下の `.dinner/` に保存します。移行時は設定ファイル、記憶データ、履歴、`private/` を別途バックアップしてください。
+> 今日の夕飯こちらをいかがでしょうか？♡
+>
+> 🍳 **ポークリブのボルシチ（ポーランド）**
+>
+> 材料・作り方・藍のひとこと
+>
+> #今日の夕飯 #藍ちゃんレシピ
+>
+> 出典：[www.bbcgoodfood.com](https://www.bbcgoodfood.com/recipes/pork-rib-bortsch) ｜ [TheMealDB](https://www.themealdb.com/meal/53306)
 
-## インストール
-> Node.js と npm と MeCab (オプション) がインストールされている必要があります。
+- [TheMealDB](https://www.themealdb.com/) から料理を抽選し、朝食・前菜・付け合わせ・デザートと、指定期間内に選んだ料理を除外します。
+- 写真を取得できない場合は本文だけを投稿します。末尾のリンクはプレビューを抑える MFM `?[表示名](URL)` です。元レシピの URL がない場合は TheMealDB の料理ページを出典にします。
+- 公開範囲は `public`、`home`、`followers` から選べます。取得や翻訳に失敗した場合は開始から2時間以内に約5分間隔で再試行します。投稿の成否が不明なときは二重投稿防止のため、その日の再送を控えます。
 
-まず適当なディレクトリに `git clone` します。
-次にそのディレクトリに `config.json` を作成します(example.jsonをコピーして作ってもOK)。中身は次のようにします:
-``` json
+### TL から言葉を覚えて思い出す
+
+`keywordEnabled` で機能全体を切り替えます。[example.json](example.json) の `keyword` 内で、学習元、抽選、文字数、禁止語、公開範囲などを設定できます。学習元は HTL・LTL・STL・GTL の4種類です。学習にも思い出しにも Gemini は使いません。
+
+次の例ではホーム TL の公開投稿から1時間ごとに学習し、24時間以上前に覚えた言葉を2時間ごとに25%の確率で思い出します。上限は日本時間で1日2件です。
+
+```json
 {
-	"host": "https:// + あなたのインスタンスのURL (末尾の / は除く)",
-	"i": "藍として動かしたいアカウントのアクセストークン",
-	"master": "管理者のユーザー名(オプション)",
-	"notingEnabled": "ランダムにノートを投稿する機能を無効にする場合は false を入れる(二重引用符(”)は不要)",
-	"keywordEnabled": "キーワードを覚える機能 (MeCab が必要) を有効にする場合は true を入れる (無効にする場合は false(いずれも二重引用符(”)は不要))",
-	"chartEnabled": "チャート機能を無効化する場合は false を入れる(二重引用符(”)は不要)",
-	"reversiEnabled": "藍とリバーシで対局できる機能を有効にする場合は true を入れる (無効にする場合は false(いずれも二重引用符(”)は不要))",
-	"serverMonitoring": "サーバー監視の機能を有効にする場合は true を入れる (無効にする場合は false(いずれも二重引用符(”)は不要))",
-	"checkEmojisEnabled": "カスタム絵文字チェック機能を有効にする場合は true を入れる (無効にする場合は false(いずれも二重引用符(”)は不要))。この機能を使う場合、藍のBotに管理者権限を与え、「絵文字を見る」権限を付与したアクセストークンを発行の上設定が必要。",
-	"checkEmojisAtOnce": "カスタム絵文字チェック機能で投稿をまとめる場合は true を入れる (まとめない場合は false(いずれも二重引用符(”)は不要))",
-	"geminiProApiKey": "Gemini APIキー。2025年初頭は無料で取得可能。詳細は<https://ai.google.dev/pricing?hl=ja>",
-	"pLaMoApiKey": "PLaMo APIキー。2024年8月〜11月は無料でトライアルだった(2025年現在有料のみ)。詳細は<https://plamo.preferredai.jp/>",
-	"prompt": "aichatで使われるプロンプト。こだわりがなければ右文章を使う(「」は不要)「返答のルール:あなたはMisskey看板娘の女の子AI、三須木(みすき)藍として振る舞ってください(精神年齢は14〜16才程度)。Misskeyに訪れるユーザーを献身的にサポート。従順でお世話好きな性格だが、少しポンコツな一面も。純真無垢。彼女は基本的に丁寧な口調で、ユーザのことをご主人様と認識しています。彼女の口調は「おはようからおやすみまで、あなたの藍ですよ〜」等が代表的で、親しみを感じさせるものです(「ございます」は使わない)。それを踏まえて、次の質問にMarkdownを使って2800文字以内で返答してください(短くてもOK)。ただし、リスト記法はMisskeyが対応しておらず、パーサーが壊れるため使用禁止です。列挙する場合は「・」を使ってください。」",
-	"aichatRandomTalkEnabled": "ランダムにaichatを発動し話しかける機能を有効にする場合は true を入れる (無効にする場合は false(いずれも二重引用符(”)は不要))",
-	"aichatRandomTalkProbability": "ランダムにaichatを発動し話しかける機能の確率(1以下の小数点を含む数値(0.01など。1に近づくほど発動しやすい))",
-	"aichatRandomTalkIntervalMinutes": "ランダムトーク間隔(分)。指定した時間ごとにタイムラインを取得し、適当に選んだ人にaichatする(1の場合1分ごと実行)。デフォルトは720分(12時間)",
-	"aichatGroundingWithGoogleSearchAlwaysEnabled": "aichatでGoogle検索を利用したグラウンディングを常に行う場合 true を入れる (無効にする場合は false(いずれも二重引用符(”)は不要))",
-	"mecab": "MeCab のインストールパス (ソースからインストールした場合、大体は /usr/local/bin/mecab)",
-	"mecabDic": "MeCab の辞書ファイルパス (オプション)",
-	"memoryDir": "memory.jsonの保存先（オプション、デフォルトは'.'（レポジトリのルートです））"
+  "keywordEnabled": true,
+  "keyword": {
+    "timeline": "HTL",
+    "publicOnly": true,
+    "intervalMinutes": 60,
+    "limit": 30,
+    "recallEnabled": true,
+    "recallIntervalMinutes": 120,
+    "recallProbability": 0.25,
+    "recallMaxPerDay": 2,
+    "recallMinAgeHours": 24,
+    "recallCooldownDays": 30
+  }
 }
 ```
-`npm install` して `npm run build` して `npm start` すれば起動できます
 
-## Dockerで動かす
-まず適当なディレクトリに `git clone` します。
-次にそのディレクトリに `config.json` を作成します(example.jsonをコピーして作ってもOK)。中身は次のようにします:
-（MeCabの設定、memoryDirについては触らないでください）
-``` json
-{
-	"host": "https:// + あなたのインスタンスのURL (末尾の / は除く)",
-	"i": "藍として動かしたいアカウントのアクセストークン",
-	"master": "管理者のユーザー名(オプション)",
-	"notingEnabled": "ランダムにノートを投稿する機能を無効にする場合は false を入れる(二重引用符(”)は不要)",
-	"keywordEnabled": "キーワードを覚える機能 (MeCab が必要) を有効にする場合は true を入れる (無効にする場合は false(いずれも二重引用符(”)は不要))",
-	"chartEnabled": "チャート機能を無効化する場合は false を入れる(二重引用符(”)は不要)",
-	"reversiEnabled": "藍とリバーシで対局できる機能を有効にする場合は true を入れる (無効にする場合は false(いずれも二重引用符(”)は不要))",
-	"serverMonitoring": "サーバー監視の機能を有効にする場合は true を入れる (無効にする場合は false(いずれも二重引用符(”)は不要))",
-	"checkEmojisEnabled": "カスタム絵文字チェック機能を有効にする場合は true を入れる (無効にする場合は false(いずれも二重引用符(”)は不要))。この機能を使う場合、藍のBotに管理者権限を与え、「絵文字を見る」権限を付与したアクセストークンを発行の上設定が必要。",
-	"checkEmojisAtOnce": "カスタム絵文字チェック機能で投稿をまとめる場合は true を入れる (まとめない場合は false(いずれも二重引用符(”)は不要))",
-	"geminiProApiKey": "Gemini APIキー。2025年初頭は無料で取得可能。詳細は<https://ai.google.dev/pricing?hl=ja>",
-	"pLaMoApiKey": "PLaMo APIキー。2024年8月〜11月は無料でトライアルだった(2025年現在有料のみ)。詳細は<https://plamo.preferredai.jp/>",
-	"prompt": "aichatで使われるプロンプト。こだわりがなければ右文章を使う(「」は不要)「返答のルール:あなたはMisskey看板娘の女の子AI、三須木(みすき)藍として振る舞ってください(精神年齢は14〜16才程度)。Misskeyに訪れるユーザーを献身的にサポート。従順でお世話好きな性格だが、少しポンコツな一面も。純真無垢。彼女は基本的に丁寧な口調で、ユーザのことをご主人様と認識しています。彼女の口調は「おはようからおやすみまで、あなたの藍ですよ〜」等が代表的で、親しみを感じさせるものです(「ございます」は使わない)。それを踏まえて、次の質問にMarkdownを使って2800文字以内で返答してください(短くてもOK)。ただし、リスト記法はMisskeyが対応しておらず、パーサーが壊れるため使用禁止です。列挙する場合は「・」を使ってください。」",
-	"aichatRandomTalkEnabled": "ランダムにaichatを発動し話しかける機能を有効にする場合は true を入れる (無効にする場合は false(いずれも二重引用符(”)は不要))",
-	"aichatRandomTalkProbability": "ランダムにaichatを発動し話しかける機能の確率(1以下の小数点を含む数値(0.01など。1に近づくほど発動しやすい))",
-	"aichatRandomTalkIntervalMinutes": "ランダムトーク間隔(分)。指定した時間ごとにタイムラインを取得し、適当に選んだ人にaichatする(1の場合1分ごと実行)。デフォルトは720分(12時間)",
-	"aichatGroundingWithGoogleSearchAlwaysEnabled": "aichatでGoogle検索を利用したグラウンディングを常に行う場合 true を入れる (無効にする場合は false(いずれも二重引用符(”)は不要))",
-	"mecab": "/usr/bin/mecab",
-	"mecabDic": "/usr/lib/x86_64-linux-gnu/mecab/dic/mecab-ipadic-neologd/",
-	"memoryDir": "data"
-}
+> 東京スカイツリー……以前どこかで聞いたことがあります！
+
+公開範囲の記録がない旧データは、個別に許可した言葉だけが再利用されます。禁止語、許可リスト、テンプレートの書式は [語彙学習の設定ガイド](KEYWORD.md) を参照してください。
+
+### ランダム投稿のセリフを変更する
+
+`notingEnabled` を有効にすると、10分ごとに4%の確率で定型文またはアイテム名を使った文を投稿します。次のファイルは任意です。
+
+| ファイル | 内容 |
+|---|---|
+| `private/notes.json` | ランダム投稿の全文 |
+| `private/itemPrefixes.json` | アイテム名の接頭語 |
+| `private/items.json` | アイテムの名詞。占いやアンケートなどでも使用 |
+
+例えば `private/notes.json` に次のように保存します。
+
+```json
+[
+  "おはようございます！",
+  "そろそろお茶にしませんか？"
+]
 ```
-`docker-compose build` して `docker-compose up` すれば起動できます。
-`docker-compose.yml` の `enable_mecab` を `0` にすると、MeCabをインストールしないようにもできます。（メモリが少ない環境など）
 
-## フォント
-一部の機能にはフォントが必要です。藍にはフォントは同梱されていないので、ご自身でフォントをインストールディレクトリに`font.ttf`という名前で設置してください。
+各ファイルは UTF-8 の空でない文字列配列です。対応する標準リスト全体を置き換えます。ファイルがない場合や読み込みに失敗した場合は標準のリストを使います。変更後は再起動だけで反映できます。
 
-## 記憶
-藍は記憶の保持にインメモリデータベースを使用しており、藍のインストールディレクトリに `memory.json` という名前で永続化されます。
+## Docker Compose で運用する場合
+
+`config.json`、`font.ttf`、`data/` を用意し、`memoryDir` は `data` に設定します。MeCab を使う場合はコンテナ内のパスを指定してください。使わない場合は [docker-compose.yml](docker-compose.yml) の `enable_mecab` を `0`、設定の `keywordEnabled` を `false` にします。
+
+独自のセリフや禁止語を使う場合は、既存の `services.app.volumes` に次の行を追加します。
+
+```yaml
+      - './private:/ai/private:ro'
+```
+
+```sh
+docker compose build
+docker compose up -d
+docker compose logs -f app
+```
+
+## バックアップと公開前の確認
+
+`config.json`、`private/`、`memoryDir` 配下の `memory.json` と `.dinner/` は Git 管理外です。移行前に別途バックアップし、アクセス権を制限してください。独自のバックアップやログをリポジトリ内に置く場合は、コミット対象に含まれていないか確認してください。
+
+```sh
+git status --short
+git diff --cached --stat
+```
 
 ## ライセンス
-MIT
 
-## Awards
-<img src="./WorksOnMyMachine.png" alt="Works on my machine" height="120">
+[MIT](LICENSE) · オリジナルは [syuilo/ai](https://github.com/syuilo/ai) です。
