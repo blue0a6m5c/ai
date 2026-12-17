@@ -4,6 +4,26 @@
 ## これなに
 Misskey用の日本語Botです。
 
+## custom ブランチの追加機能
+
+- AI会話は Gemini 3.1 Flash-Lite を使用します。従来の Flash・Pro 指定も同じモデルに接続します。
+- ランダム投稿の文面と語彙は、任意の `private/notes.json`、`private/itemPrefixes.json`、`private/items.json` で置き換えられます。各ファイルは空でない文字列の JSON 配列です。未設定時や読み込みエラー時は標準のリストを使用します。変更後は再起動してください。
+- TL の語彙学習と思い出し投稿は [設定ガイド](KEYWORD.md) を参照してください。
+- 「今日の夕飯」は TheMealDB のレシピを Gemini で日本語に翻訳して投稿します。利用には `geminiProApiKey` が必要です。初期状態では無効です。以下の項目を `config.json` に追加すると、毎日日本時間の16時30分に公開投稿します。
+
+```json
+{
+  "dinnerEnabled": true,
+  "dinnerHour": 16,
+  "dinnerMinute": 30,
+  "dinnerWithImage": true,
+  "dinnerVisibility": "public",
+  "dinnerAvoidDuplicateDays": 90
+}
+```
+
+夕飯の履歴は `memoryDir` 配下の `.dinner/` に保存します。移行時は設定ファイル、記憶データ、履歴、`private/` を別途バックアップしてください。
+
 ## インストール
 > Node.js と npm と MeCab (オプション) がインストールされている必要があります。
 
