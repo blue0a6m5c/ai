@@ -6,6 +6,7 @@ type Config = {
 	wsUrl: string;
 	apiUrl: string;
 	keywordEnabled: boolean;
+	keyword?: Partial<import('./modules/keyword/settings.js').Settings>;
 	reversiEnabled: boolean;
 	notingEnabled: boolean;
 	chartEnabled: boolean;
