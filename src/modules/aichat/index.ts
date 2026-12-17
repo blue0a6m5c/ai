@@ -86,9 +86,7 @@ const GEMINI_FLASH = 'gemini-flash';
 const TYPE_PLAMO = 'plamo';
 const GROUNDING_TARGET = 'ggg';
 
-const GEMINI_20_FLASH_API = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent';
-// const GEMINI_15_FLASH_API = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
-const GEMINI_15_PRO_API = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent';
+const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent';
 const PLAMO_API = 'https://platform.preferredai.jp/api/completion/v1/chat/completions';
 
 const RANDOMTALK_DEFAULT_PROBABILITY = 0.02;// デフォルトのrandomTalk確率
@@ -238,19 +236,16 @@ export default class extends Module {
 		}
 		let options = {
 			url: aiChat.api,
-			searchParams: {
-				key: aiChat.key,
+			headers: {
+				'x-goog-api-key': aiChat.key,
 			},
 			json: geminiOptions,
 		};
 
-		this.log(JSON.stringify(options));
 		let res_data:any = null;
 		let responseText:string = '';
 		try {
-			res_data = await got.post(options,
-				{parseJson: (res: string) => JSON.parse(res)}).json();
-			this.log(JSON.stringify(res_data));
+			res_data = await got.post(options).json();
 			if (res_data.hasOwnProperty('candidates')) {
 				if (res_data.candidates?.length > 0) {
 					// 結果を取得
@@ -297,7 +292,7 @@ export default class extends Module {
 		} catch (err: unknown) {
 			this.log('Error By Call Gemini');
 			if (err instanceof Error) {
-				this.log(`${err.name}\n${err.message}\n${err.stack}`);
+				this.log(err.name + ' HTTP ' + (err as Error & { response?: { statusCode?: number } }).response?.statusCode);
 			}
 		}
 		return responseText;
@@ -478,11 +473,6 @@ export default class extends Module {
 		// 見つかった場合はunsubscribe&removeし、回答。今回のでsubscribe,insert,timeout設定
 		this.log('unsubscribeReply & remove.');
 		this.log(exist.type + ':' + exist.postId);
-		if (exist.history) {
-			for (const his of exist.history) {
-				this.log(his.role + ':' + his.content);
-			}
-		}
 		this.unsubscribeReply(key);
 		this.aichatHist.remove(exist);
 
@@ -600,12 +590,10 @@ export default class extends Module {
 		const extractedText = msg.extractedText;
 		if (extractedText == undefined || extractedText.length == 0) return false;
 
-		// Gemini API用にAPIのURLと置き換え用タイプを変更
+		// Gemini の旧コマンドも受け付ける
 		if (msg.includes([KIGO + GEMINI_FLASH])) {
-			exist.api = GEMINI_20_FLASH_API;
 			reKigoType = RegExp(KIGO + GEMINI_FLASH, 'i');
 		} else if (msg.includes([KIGO + GEMINI_PRO])) {
-			exist.api = GEMINI_15_PRO_API;
 			reKigoType = RegExp(KIGO + GEMINI_PRO, 'i');
 		}
 
@@ -644,15 +632,12 @@ export default class extends Module {
 				aiChat = {
 					question: question,
 					prompt: prompt,
-					api: GEMINI_20_FLASH_API,
+					api: GEMINI_API,
 					key: config.geminiProApiKey,
 					history: exist.history,
 					friendName: friendName,
 					fromMention: exist.fromMention
 				};
-				if (exist.api) {
-					aiChat.api = exist.api;
-				}
 				if (exist.grounding) {
 					aiChat.grounding = exist.grounding;
 				}
