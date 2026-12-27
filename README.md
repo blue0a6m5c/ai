@@ -13,6 +13,7 @@
 | 機能 | 動作 | 必要なもの |
 |---|---|---|
 | AI 会話 | `@ai aichat 明日の持ち物を一緒に考えて` のようなメンションに返信 | Gemini API キー |
+| 日付変更 | 日本時間の午前0時に日付・曜日と今年の残り日数・割合を公開投稿 | 追加設定不要 |
 | 今日の夕飯 | TheMealDB の料理を日本語で紹介。画像、材料、手順、出典を添えて投稿 | Gemini API キー |
 | 語彙学習 | 指定したタイムラインから固有名詞を抽出し、覚えた言葉を記録 | MeCab と対応辞書 |
 | 思い出し投稿 | 覚えた言葉をテンプレートに入れて投稿 | 語彙学習の履歴 |
@@ -55,6 +56,7 @@ npm install
 npm run build
 node --check built/index.js
 node dinner.test.mjs
+node time-signal.test.mjs
 node keyword.test.mjs
 ```
 
@@ -85,6 +87,12 @@ node keyword.test.mjs
 ランダム AI 返信はローカル TL の最新30件から候補を選び、確率と好感度（7以上）などの条件を満たすと返信します。語彙学習の TL 設定は適用されません。`ggg` を含む質問では Google 検索の利用を試みます。利用条件や料金は [Gemini API の料金表](https://ai.google.dev/gemini-api/docs/pricing) を確認してください。
 
 AI 会話では、入力のほか会話履歴、添付ファイル、引用内容などが外部 API に送られる場合があります。運用前に利用者に取り扱いを案内してください。
+
+### 日付変更のお知らせ
+
+毎日午前0時（日本時間）に公開範囲「パブリック」で投稿します。当日を含めて数えるため、大みそかは残り1日です。午前0時台の最初の1分を過ぎて起動した場合、過去のお知らせは投稿しません。初期設定は有効です。停止するには `config.json` で `"timeSignalEnabled": false` を指定して再起動してください。
+
+[kakurega-dev/aira の time-signal](https://github.com/kakurega-dev/aira/tree/c30f46fb2ef45e73938390acc964d95bca5d11da/src/modules/time-signal)（MIT）を参考に実装しました。
 
 ### 今日の夕飯
 

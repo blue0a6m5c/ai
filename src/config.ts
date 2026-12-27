@@ -14,6 +14,7 @@ type Config = {
 	checkEmojisEnabled?: boolean;
 	checkEmojisAtOnce?: boolean;
 	geminiProApiKey?: string;
+	timeSignalEnabled?: boolean;
 	dinnerEnabled?: boolean;
 	dinnerHour?: number;
 	dinnerMinute?: number;

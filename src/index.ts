@@ -36,6 +36,7 @@ import ReminderModule from './modules/reminder/index.js';
 import CheckCustomEmojisModule from './modules/check-custom-emojis/index.js';
 import AiChatModule from './modules/aichat/index.js';
 import DinnerModule from './modules/dinner/index.js';
+import TimeSignalModule from './modules/time-signal/index.js';
 
 console.log('   __    ____  _____  ___ ');
 console.log('  /__\\  (_  _)(  _  )/ __)');
@@ -77,6 +78,7 @@ promiseRetry(retry => {
 		new CoreModule(),
 		new AiChatModule(),
 		new DinnerModule(),
+		new TimeSignalModule(),
 		new ReminderModule(),
 		new TalkModule(),
 		new CheckCustomEmojisModule(),
