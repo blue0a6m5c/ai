@@ -6,6 +6,28 @@ import config from './config.js';
 
 const ReconnectingWebsocket = _ReconnectingWebsocket as unknown as typeof _ReconnectingWebsocket['default'];
 
+// 切断通知が届かない場合も close を発生させ、既存の再接続処理に戻す。
+class HeartbeatSocket extends WebSocket {
+	constructor(url: string, protocols?: string[]) {
+		super(url, protocols);
+		this.once('open', () => {
+			let waiting = false;
+			this.on('pong', () => { waiting = false; });
+			const timer = setInterval(() => {
+				if (this.readyState !== WebSocket.OPEN) return;
+				if (waiting) {
+					console.warn('[stream] pong timeout, reconnecting');
+					this.terminate();
+					return;
+				}
+				waiting = true;
+				this.ping();
+			}, 30_000);
+			this.once('close', () => clearInterval(timer));
+		});
+	}
+}
+
 /**
  * Misskey stream connection
  */
@@ -24,7 +46,7 @@ export default class Stream extends EventEmitter {
 		this.buffer = [];
 
 		this.stream = new ReconnectingWebsocket(`${config.wsUrl}/streaming?i=${config.i}`, [], {
-			WebSocket: WebSocket
+			WebSocket: HeartbeatSocket
 		});
 		this.stream.addEventListener('open', this.onOpen);
 		this.stream.addEventListener('close', this.onClose);
@@ -70,6 +92,7 @@ export default class Stream extends EventEmitter {
 		const isReconnect = this.state == 'reconnecting';
 
 		this.state = 'connected';
+		console.log('[stream] connected');
 		this.emit('_connected_');
 
 		// バッファーを処理
